@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mis Tareas" />
+  <meta name="theme-color" content="#000000" />
+  <title>Mis Tareas</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #121214;
+      --surface-2: #1c1c1f;
+      --border: #2a2a2e;
+      --text: #f5f5f7;
+      --muted: #8e8e93;
+      --accent: #32d74b;
+      --accent-dim: rgba(50, 215, 75, 0.14);
+      --blue: #0a84ff;
+      --danger: #ff453a;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: calc(env(safe-area-inset-top, 16px) + 12px) 16px calc(env(safe-area-inset-bottom, 20px) + 28px);
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      max-width: 480px;
+      margin-left: auto;
+      margin-right: auto;
+      line-height: 1.4;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.4px;
+    }
+
+    .date-sub {
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: capitalize;
+    }
+
+    /* Estadísticas */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stat-val.green {
+      color: var(--accent);
+    }
+
+    .stat-lbl {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Formulario nueva tarea */
+    .add-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+
+    .add-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    input[type="text"], textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 16px; /* Evita zoom automático en iOS */
+      padding: 10px 12px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    input[type="text"]:focus, textarea:focus {
+      border-color: var(--blue);
+    }
+
+    .btn-add {
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 0 16px;
+      font-size: 22px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .toggle-guide-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 8px 2px 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .new-guide-wrap {
+      display: none;
+      margin-top: 8px;
+    }
+
+    .new-guide-wrap.open {
+      display: block;
+    }
+
+    /* Filtros */
+    .filters {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .filter-btn {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 7px 0;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-btn.active {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: #444;
+    }
+
+    /* Lista de tareas */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .task-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      transition: opacity 0.2s;
+    }
+
+    .task-card.done {
+      opacity: 0.62;
+    }
+
+    .task-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .check-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #555;
+      background: transparent;
+      flex-shrink: 0;
+      margin-top: 1px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #000;
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    .task-card.done .check-btn {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .task-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-title {
+      font-size: 15px;
+      font-weight: 500;
+      word-break: break-word;
+    }
+
+    .task-card.done .task-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .task-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .how-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .del-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 4px 6px;
+      cursor: pointer;
+      margin-left: auto;
+    }
+
+    .del-btn:active {
+      color: var(--danger);
+    }
+
+    .how-panel {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .how-panel.open {
+      display: block;
+    }
+
+    .how-panel label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .how-panel textarea {
+      font-size: 14px;
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      padding: 28px 12px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    /* Respaldo */
+    .backup-bar {
+      margin-top: 24px;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .backup-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Mis Tareas</h1>
+      <div class="date-sub" id="todayLabel"></div>
+    </div>
+  </header>
+
+  <section class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-val green" id="statToday">0</div>
+      <div class="stat-lbl">Hoy</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="statTotalDone">0</div>
+      <div class="stat-lbl">Hechas</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="statRate">0%</div>
+      <div class="stat-lbl">Avance</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="statDays">0</div>
+      <div class="stat-lbl">Días activo</div>
+    </div>
+  </section>
+
+  <section class="add-box">
+    <div class="add-row">
+      <input type="text" id="taskInput" placeholder="¿Qué tienes que hacer?" />
+      <button class="btn-add" id="addBtn" aria-label="Agregar">+</button>
+    </div>
+    <button class="toggle-guide-btn" id="toggleNewGuide">+ Agregar notas de cómo hacerla</button>
+    <div class="new-guide-wrap" id="newGuideWrap">
+      <textarea id="guideInput" rows="3" placeholder="Pasos, enlaces o tips para completarla..."></textarea>
+    </div>
+  </section>
+
+  <div class="filters">
+    <button class="filter-btn active" data-filter="pending">Pendientes</button>
+    <button class="filter-btn" data-filter="all">Todas</button>
+    <button class="filter-btn" data-filter="done">Hechas</button>
+  </div>
+
+  <main class="task-list" id="taskList"></main>
+
+  <div class="backup-bar">
+    <button class="backup-btn" id="exportBtn">Exportar respaldo</button>
+    <button class="backup-btn" id="importBtn">Restaurar respaldo</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" />
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'mis_tareas_v1';
+
+    let state = loadState();
+    let currentFilter = 'pending';
+    let openPanels = new Set();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { tasks: [], completedDates: [] };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderStats();
+    }
+
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function renderHeader() {
+      const opts = { weekday: 'long', day: 'numeric', month: 'short' };
+      document.getElementById('todayLabel').textContent = new Date().toLocaleDateString('es-ES', opts);
+    }
+
+    function renderStats() {
+      const today = todayISO();
+      const total = state.tasks.length;
+      const doneTasks = state.tasks.filter(t => t.done);
+      const doneToday = doneTasks.filter(t => t.doneDate === today).length;
+      const rate = total === 0 ? 0 : Math.round((doneTasks.length / total) * 100);
+      const uniqueDays = new Set(doneTasks.map(t => t.doneDate).filter(Boolean)).size;
+
+      document.getElementById('statToday').textContent = doneToday;
+      document.getElementById('statTotalDone').textContent = doneTasks.length;
+      document.getElementById('statRate').textContent = rate + '%';
+      document.getElementById('statDays').textContent = uniqueDays;
+    }
+
+    function addTask() {
+      const titleEl = document.getElementById('taskInput');
+      const guideEl = document.getElementById('guideInput');
+      const title = titleEl.value.trim();
+      if (!title) return;
+
+      state.tasks.unshift({
+        id: Date.now().toString(),
+        title,
+        guide: guideEl.value.trim(),
+        done: false,
+        doneDate: null
+      });
+
+      titleEl.value = '';
+      guideEl.value = '';
+      document.getElementById('newGuideWrap').classList.remove('open');
+      saveState();
+      renderTasks();
+    }
+
+    function toggleTask(id) {
+      const task = state.tasks.find(t => t.id === id);
+      if (!task) return;
+      task.done = !task.done;
+      task.doneDate = task.done ? todayISO() : null;
+      saveState();
+      renderTasks();
+    }
+
+    function deleteTask(id) {
+      state.tasks = state.tasks.filter(t => t.id !== id);
+      openPanels.delete(id);
+      saveState();
+      renderTasks();
+    }
+
+    function updateGuide(id, text) {
+      const task = state.tasks.find(t => t.id === id);
+      if (!task) return;
+      task.guide = text;
+      saveState();
+    }
+
+    function togglePanel(id) {
+      if (openPanels.has(id)) openPanels.delete(id);
+      else openPanels.add(id);
+      renderTasks();
+    }
+
+    function renderTasks() {
+      const list = document.getElementById('taskList');
+      const filtered = state.tasks.filter(t => {
+        if (currentFilter === 'pending') return !t.done;
+        if (currentFilter === 'done') return t.done;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        const msg = currentFilter === 'pending'
+          ? 'No tienes tareas pendientes.'
+          : currentFilter === 'done'
+          ? 'Aún no marcas tareas como hechas.'
+          : 'Tu lista está vacía. Agrega tu primera tarea arriba.';
+        list.innerHTML = `<div class="empty">${msg}</div>`;
+        return;
+      }
+
+      list.innerHTML = '';
+      filtered.forEach(task => {
+        const isOpen = openPanels.has(task.id);
+        const card = document.createElement('div');
+        card.className = 'task-card' + (task.done ? ' done' : '');
+
+        card.innerHTML = `
+          <div class="task-top">
+            <button class="check-btn" aria-label="Completar">${task.done ? '✓' : ''}</button>
+            <div class="task-main">
+              <div class="task-title"></div>
+              <div class="task-meta">
+                <button class="how-btn">${isOpen ? 'Ocultar guía ▲' : (task.guide ? 'Cómo hacerla •' : 'Cómo hacerla ▼')}</button>
+                <button class="del-btn">Eliminar</button>
+              </div>
+            </div>
+          </div>
+          <div class="how-panel ${isOpen ? 'open' : ''}">
+            <label>Pasos o notas para hacerla (se guarda solo):</label>
+            <textarea placeholder="Escribe aquí cómo resolver esta tarea..."></textarea>
+          </div>
+        `;
+
+        card.querySelector('.task-title').textContent = task.title;
+        const textarea = card.querySelector('textarea');
+        textarea.value = task.guide || '';
+
+        card.querySelector('.check-btn').addEventListener('click', () => toggleTask(task.id));
+        card.querySelector('.how-btn').addEventListener('click', () => togglePanel(task.id));
+        card.querySelector('.del-btn').addEventListener('click', () => deleteTask(task.id));
+        textarea.addEventListener('input', (e) => updateGuide(task.id, e.target.value));
+
+        list.appendChild(card);
+      });
+    }
+
+    document.getElementById('addBtn').addEventListener('click', addTask);
+    document.getElementById('taskInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addTask();
+    });
+
+    document.getElementById('toggleNewGuide').addEventListener('click', () => {
+      document.getElementById('newGuideWrap').classList.toggle('open');
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        renderTasks();
+      });
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `respaldo-tareas-${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('importBtn').addEventListener('click', () => {
+      document.getElementById('importFile').click();
+    });
+
+    document.getElementById('importFile').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed.tasks)) {
+            state = parsed;
+            saveState();
+            renderTasks();
+            alert('Respaldo restaurado correctamente.');
+          }
+        } catch {
+          alert('El archivo no es válido.');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    renderHeader();
+    renderStats();
+    renderTasks();
+  </script>
+</body>
+</html>
